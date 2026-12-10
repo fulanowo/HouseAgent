@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+
+namespace HouseAgentSystem.Methos
+{
+    /// <summary>
+    /// SysLog 表（系统日志表）的数据访问服务，实现增、删、改、查。
+    /// 所有查询方法统一返回 DataTable。
+    /// 表结构：LogId / UserId / OperateType / OperateTable / OperateTime / Detail
+    /// </summary>
+    public class SysLogService
+    {
+        /// <summary>查询时统一返回的列，避免 SELECT *。</summary>
+        private const string SelectColumns = "LogId, UserId, OperateType, OperateTable, OperateTime, Detail";
+
+        /// <summary>允许作为查询条件的字段白名单（忽略大小写），防止字段名注入。</summary>
+        private static readonly Dictionary<string, string> AllowedFields =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "LogId", "LogId" },
+                { "UserId", "UserId" },
+                { "OperateType", "OperateType" },
+                { "OperateTable", "OperateTable" },
+                { "OperateTime", "OperateTime" },
+                { "Detail", "Detail" }
+            };
+
+        private readonly string _connectionString;
+
+        /// <summary>使用 App.config 中的连接字符串。</summary>
+        public SysLogService()
+        {
+        }
+
+        /// <summary>使用指定的连接字符串。</summary>
+        public SysLogService(string connectionString)
+        {
+            _connectionString = connectionString;
+        }
+
+        #region 查询
+
+        /// <summary>查询全部系统日志（按 LogId 排序）。</summary>
+        public DataTable GetAll()
+        {
+            string sql = "SELECT " + SelectColumns + " FROM dbo.SysLog ORDER BY LogId ASC";
+            return ExecuteTable(sql);
+        }
+
+        /// <summary>根据主键 LogId 查询系统日志。</summary>
+        public DataTable GetByLogId(int logId)
+        {
+            string sql = "SELECT " + SelectColumns + " FROM dbo.SysLog WHERE LogId = @LogId";
+            return ExecuteTable(sql, DBHelper.CreateParameter("@LogId", logId));
+        }
+
+        /// <summary>
+        /// 根据任意一个字段查询（字段名限定为 LogId、UserId、OperateType、OperateTable、OperateTime、Detail）。
+        /// 例如：GetByField("UserId", 1);
+        /// </summary>
+        public DataTable GetByField(string fieldName, object value)
+        {
+            if (string.IsNullOrWhiteSpace(fieldName))
+            {
+                throw new ArgumentException("查询字段不能为空。", nameof(fieldName));
+            }
+
+            string column;
+            if (!AllowedFields.TryGetValue(fieldName.Trim(), out column))
+            {
+                throw new ArgumentException(
+                    string.Format("不支持的查询字段：{0}。可用字段：LogId、UserId、OperateType、OperateTable、OperateTime、Detail。", fieldName),
+                    nameof(fieldName));
+            }
+
+            string sql = "SELECT " + SelectColumns + " FROM dbo.SysLog WHERE " + column + " = @Value ORDER BY LogId ASC";
+            return ExecuteTable(sql, DBHelper.CreateParameter("@Value", value));
+        }
+
+        #endregion
+
+        #region 新增 / 修改 / 删除
+
+        /// <summary>新增系统日志，返回新生成的 LogId；插入失败返回 0。</summary>
+        public int Add(int userId, string operateType, string operateTable, DateTime operateTime, string detail = null)
+        {
+            const string sql = @"
+INSERT INTO dbo.SysLog (UserId, OperateType, OperateTable, OperateTime, Detail)
+VALUES (@UserId, @OperateType, @OperateTable, @OperateTime, @Detail);
+SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+            object result = ExecuteScalar(
+                sql,
+                DBHelper.CreateParameter("@UserId", FieldCheck.Positive(userId, "操作人编号")),
+                DBHelper.CreateParameter("@OperateType", FieldCheck.Required(operateType, "操作类型", 20)),
+                DBHelper.CreateParameter("@OperateTable", FieldCheck.Required(operateTable, "操作表名", 20)),
+                DBHelper.CreateParameter("@OperateTime", operateTime),
+                DBHelper.CreateParameter("@Detail", FieldCheck.Optional(detail, "操作详情", 300)));
+
+            return result != null && result != DBNull.Value ? Convert.ToInt32(result) : 0;
+        }
+
+        /// <summary>按主键更新系统日志全部字段。</summary>
+        public bool Update(int logId, int userId, string operateType, string operateTable, DateTime operateTime, string detail = null)
+        {
+            const string sql = @"
+UPDATE dbo.SysLog
+   SET UserId = @UserId,
+       OperateType = @OperateType,
+       OperateTable = @OperateTable,
+       OperateTime = @OperateTime,
+       Detail = @Detail
+ WHERE LogId = @LogId";
+
+            int rows = ExecuteNonQuery(
+                sql,
+                DBHelper.CreateParameter("@UserId", FieldCheck.Positive(userId, "操作人编号")),
+                DBHelper.CreateParameter("@OperateType", FieldCheck.Required(operateType, "操作类型", 20)),
+                DBHelper.CreateParameter("@OperateTable", FieldCheck.Required(operateTable, "操作表名", 20)),
+                DBHelper.CreateParameter("@OperateTime", operateTime),
+                DBHelper.CreateParameter("@Detail", FieldCheck.Optional(detail, "操作详情", 300)),
+                DBHelper.CreateParameter("@LogId", FieldCheck.Positive(logId, "日志编号")));
+
+            return rows > 0;
+        }
+
+        /// <summary>按主键删除系统日志。</summary>
+        public bool Delete(int logId)
+        {
+            const string sql = "DELETE FROM dbo.SysLog WHERE LogId = @LogId";
+            int rows = ExecuteNonQuery(sql, DBHelper.CreateParameter("@LogId", FieldCheck.Positive(logId, "日志编号")));
+            return rows > 0;
+        }
+
+        #endregion
+
+        #region 内部辅助
+
+        private DBHelper CreateHelper()
+        {
+            return string.IsNullOrWhiteSpace(_connectionString)
+                ? new DBHelper()
+                : new DBHelper(_connectionString);
+        }
+
+        private DataTable ExecuteTable(string sql, params SqlParameter[] parameters)
+        {
+            using (DBHelper db = CreateHelper())
+            {
+                return db.ExecuteDataTable(sql, parameters);
+            }
+        }
+
+        private int ExecuteNonQuery(string sql, params SqlParameter[] parameters)
+        {
+            using (DBHelper db = CreateHelper())
+            {
+                return db.ExecuteNonQuery(sql, parameters);
+            }
+        }
+
+        private object ExecuteScalar(string sql, params SqlParameter[] parameters)
+        {
+            using (DBHelper db = CreateHelper())
+            {
+                return db.ExecuteScalar(sql, parameters);
+            }
+        }
+
+        #endregion
+    }
+}

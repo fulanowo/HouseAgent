@@ -1,0 +1,394 @@
+using System;
+using System.Collections.Generic;
+using System.Windows.Forms;
+using HouseAgentSystem.Methos;
+
+namespace HouseAgentSystem
+{
+    /// <summary>
+    /// 主窗体：菜单栏 + 工具栏 + 左侧功能树 + 右侧子窗体容器 + 状态栏。
+    /// </summary>
+    public partial class FrmMain : Form
+    {
+        private readonly User _loginUser;
+
+        /// <summary>已打开的功能页面，按最近使用顺序排列。</summary>
+        private readonly List<Form> _pageHistory = new List<Form>();
+
+        /// <summary>当前显示的功能页面。</summary>
+        private Form _activePage;
+
+        public FrmMain()
+            : this(null)
+        {
+        }
+
+        public FrmMain(User loginUser)
+        {
+            InitializeComponent();
+            _loginUser = loginUser;
+            BuildTree();
+            UpdateUserInfo();
+            lblTime.Text = "当前时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            timerClock.Start();
+        }
+
+        #region 界面初始化
+
+        /// <summary>构建左侧功能树，节点的 Tag 与菜单项、工具栏按钮保持一致。</summary>
+        private void BuildTree()
+        {
+            treeView1.BeginUpdate();
+            treeView1.Nodes.Clear();
+
+            treeView1.Nodes.Add(CreateGroup("员工管理",
+                CreateLeaf("添加员工信息", "emp.add"),
+                CreateLeaf("所有员工信息", "emp.list")));
+
+            treeView1.Nodes.Add(CreateGroup("房源管理",
+                CreateLeaf("新增房源信息", "house.add"),
+                CreateLeaf("所有房源信息", "house.list")));
+
+            treeView1.Nodes.Add(CreateGroup("客户管理",
+                CreateLeaf("添加客户信息", "cust.add"),
+                CreateLeaf("所有客户信息", "cust.list"),
+                CreateLeaf("客户跟进记录", "cust.follow")));
+
+            treeView1.Nodes.Add(CreateGroup("看房记录",
+                CreateLeaf("新增看房登记", "visit.add"),
+                CreateLeaf("所有看房记录", "visit.list")));
+
+            treeView1.Nodes.Add(CreateGroup("成交合同",
+                CreateLeaf("新建成交合同", "contract.add"),
+                CreateLeaf("所有合同信息", "contract.list")));
+
+            treeView1.Nodes.Add(CreateGroup("查询",
+                CreateLeaf("房源综合查询", "query.house"),
+                CreateLeaf("客户综合查询", "query.cust"),
+                CreateLeaf("成交合同查询", "query.contract"),
+                CreateLeaf("业务员业绩查询", "query.perf")));
+
+            treeView1.Nodes.Add(CreateGroup("统计",
+                CreateLeaf("房源状态统计", "stat.house"),
+                CreateLeaf("业务员业绩统计", "stat.perf"),
+                CreateLeaf("月度成交统计", "stat.month")));
+
+            treeView1.Nodes.Add(CreateGroup("帮助",
+                CreateLeaf("系统使用说明", "help.manual"),
+                CreateLeaf("关于系统", "help.about")));
+
+            treeView1.EndUpdate();
+            treeView1.ExpandAll();
+        }
+
+        private static TreeNode CreateGroup(string text, params TreeNode[] children)
+        {
+            TreeNode node = new TreeNode(text);
+            node.Nodes.AddRange(children);
+            return node;
+        }
+
+        private static TreeNode CreateLeaf(string text, string key)
+        {
+            TreeNode node = new TreeNode(text);
+            node.Tag = key;
+            return node;
+        }
+
+        private void UpdateUserInfo()
+        {
+            string name = _loginUser == null ? "未登录" : _loginUser.RealName;
+            string role = _loginUser == null ? "--" : _loginUser.Role;
+            lblUserInfo.Text = string.Format("当前登录用户：{0} | 角色：{1}", name, role);
+        }
+
+        private void timerClock_Tick(object sender, EventArgs e)
+        {
+            lblTime.Text = "当前时间：" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        }
+
+        #endregion
+
+        #region 功能导航
+
+        private void functionItem_Click(object sender, EventArgs e)
+        {
+            ToolStripItem item = sender as ToolStripItem;
+            if (item == null)
+            {
+                return;
+            }
+
+            OpenFunction(Convert.ToString(item.Tag), item.Text);
+        }
+
+        private void treeView1_NodeMouseClick(object sender, TreeNodeMouseClickEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left || e.Node == null)
+            {
+                return;
+            }
+
+            OpenFunction(Convert.ToString(e.Node.Tag), e.Node.Text);
+        }
+
+        /// <summary>按功能编码打开对应界面。</summary>
+        private void OpenFunction(string key, string title)
+        {
+            if (string.IsNullOrEmpty(key))
+            {
+                return;
+            }
+
+            switch (key)
+            {
+                case "file.exit":
+                    Close();
+                    break;
+                case "file.relogin":
+                    Relogin();
+                    break;
+                case "emp.add":
+                    ShowAddEmployee();
+                    break;
+                case "emp.list":
+                    ShowChildForm(new FrmEmpList(_loginUser));
+                    break;
+                case "house.add":
+                    ShowAddHouse();
+                    break;
+                case "house.list":
+                    ShowChildForm(new FrmHouseList());
+                    break;
+                case "cust.add":
+                    ShowAddCustomer();
+                    break;
+                case "cust.list":
+                    ShowChildForm(new FrmCustList());
+                    break;
+                case "help.manual":
+                    ShowManual();
+                    break;
+                case "help.about":
+                    ShowAbout();
+                    break;
+                default:
+                    ShowNotImplemented(title);
+                    break;
+            }
+        }
+
+        private void ShowAddEmployee()
+        {
+            using (FrmEmpAdd frm = new FrmEmpAdd())
+            {
+                if (frm.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                FrmEmpList list = FindChildForm<FrmEmpList>();
+                if (list != null)
+                {
+                    list.ReloadData();
+                }
+            }
+        }
+
+        private void ShowAddCustomer()
+        {
+            using (FrmCustAdd frm = new FrmCustAdd())
+            {
+                frm.ShowDialog(this);
+                if (!frm.HasSaved)
+                {
+                    return;
+                }
+
+                FrmCustList list = FindChildForm<FrmCustList>();
+                if (list != null)
+                {
+                    list.ReloadData();
+                }
+            }
+        }
+
+        private void ShowAddHouse()
+        {
+            using (FrmHouseAdd frm = new FrmHouseAdd())
+            {
+                frm.ShowDialog(this);
+                if (!frm.HasSaved)
+                {
+                    return;
+                }
+
+                FrmHouseList list = FindChildForm<FrmHouseList>();
+                if (list != null)
+                {
+                    list.ReloadData();
+                }
+            }
+        }
+
+        /// <summary>
+        /// 把子窗体嵌入右侧面板；同类窗体已打开时直接激活。
+        /// 右侧同一时间只显示一个页面，避免多个 Dock=Fill 窗体叠在一起。
+        /// </summary>
+        private void ShowChildForm(Form child)
+        {
+            foreach (Control control in panelMain.Controls)
+            {
+                Form open = control as Form;
+                if (open != null && !open.IsDisposed && open.GetType() == child.GetType())
+                {
+                    child.Dispose();
+                    ShowChildPage(open);
+                    return;
+                }
+            }
+
+            child.TopLevel = false;
+            child.FormBorderStyle = FormBorderStyle.None;
+            child.Dock = DockStyle.Fill;
+            child.FormClosed += ChildForm_FormClosed;
+
+            panelMain.Controls.Add(child);
+            ShowChildPage(child);
+        }
+
+        /// <summary>显示指定页面并置于最前，同时隐藏其他已打开的功能页面。</summary>
+        private void ShowChildPage(Form page)
+        {
+            if (page == null || page.IsDisposed)
+            {
+                return;
+            }
+
+            foreach (Control control in panelMain.Controls)
+            {
+                Form form = control as Form;
+                if (form != null && form != page && !form.IsDisposed)
+                {
+                    form.Visible = false;
+                }
+            }
+
+            page.Show();
+            page.BringToFront();
+            page.Activate();
+            lblHint.Visible = false;
+
+            _activePage = page;
+            _pageHistory.Remove(page);
+            _pageHistory.Insert(0, page);
+        }
+
+        private T FindChildForm<T>() where T : Form
+        {
+            foreach (Control control in panelMain.Controls)
+            {
+                T form = control as T;
+                if (form != null && !form.IsDisposed)
+                {
+                    return form;
+                }
+            }
+            return null;
+        }
+
+        private void ChildForm_FormClosed(object sender, FormClosedEventArgs e)
+        {
+            Form closed = sender as Form;
+            _pageHistory.Remove(closed);
+
+            if (IsDisposed || Disposing)
+            {
+                return;
+            }
+
+            if (closed != _activePage)
+            {
+                return;
+            }
+
+            _activePage = null;
+            _pageHistory.RemoveAll(form => form == null || form.IsDisposed);
+
+            if (_pageHistory.Count == 0)
+            {
+                lblHint.Visible = true;
+                lblHint.BringToFront();
+                return;
+            }
+
+            ShowChildPage(_pageHistory[0]);
+        }
+
+        private void Relogin()
+        {
+            DialogResult result = MessageBox.Show(
+                this,
+                "确定要重新登录吗？当前未保存的输入将丢失。",
+                "重新登录",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (result != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                Application.Restart();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "重新登录失败：" + ex.Message, "错误",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void ShowNotImplemented(string title)
+        {
+            MessageBox.Show(
+                this,
+                string.Format("【{0}】功能界面尚未实现。\n\n当前已完成：登录、主界面、员工管理、客户管理（新增/列表）、房源管理（新增/管理）。", title),
+                "功能提示",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+
+        private void ShowManual()
+        {
+            MessageBox.Show(
+                this,
+                "1. 登录：输入账号、密码和 4 位验证码，点击验证码图片可以换一张。\n" +
+                "2. 主界面：左侧功能树或顶部菜单选择功能，右侧灰色区域显示子窗体。\n" +
+                "3. 员工管理：添加员工信息、查看并维护所有员工信息。\n" +
+                "4. 客户管理：添加客户信息，按求租/出租/求售/出售查看、修改、删除客户。\n" +
+                "5. 房源管理：新增房源信息，按小区/房型/状态/租售类型查询并维护房源。\n" +
+                "6. 状态栏：显示当前登录用户、角色和系统时间。\n" +
+                "7. 退出：文件 → 退出系统。",
+                "系统使用说明",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+
+        private void ShowAbout()
+        {
+            MessageBox.Show(
+                this,
+                "房屋中介管理系统 v1.0\n\n" +
+                "运行环境：.NET Framework 4.7.2\n" +
+                "数据库：SQL Server LocalDB / HouseAgentDB\n" +
+                "开发语言：C# + WinForms + ADO.NET",
+                "关于系统",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+
+        #endregion
+    }
+}
