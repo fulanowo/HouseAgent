@@ -160,6 +160,21 @@ namespace HouseAgentSystem
                 case "house.list":
                     ShowChildForm(new FrmHouseList());
                     break;
+                case "contract.add":
+                    ShowAddContract();
+                    break;
+                case "contract.list":
+                    ShowChildForm(new FrmContractList());
+                    break;
+                case "query.house":
+                    ShowChildForm(new FrmHouseSearch());
+                    break;
+                case "query.cust":
+                    ShowChildForm(new FrmCustomerSearch());
+                    break;
+                case "query.contract":
+                    ShowChildForm(new FrmContractSearch());
+                    break;
                 case "cust.add":
                     ShowAddCustomer();
                     break;
@@ -192,6 +207,12 @@ namespace HouseAgentSystem
                 {
                     list.ReloadData();
                 }
+
+                FrmContractSearch contractSearch = FindChildForm<FrmContractSearch>();
+                if (contractSearch != null)
+                {
+                    contractSearch.ReloadData();
+                }
             }
         }
 
@@ -210,6 +231,30 @@ namespace HouseAgentSystem
                 {
                     list.ReloadData();
                 }
+
+                FrmContractList contractList = FindChildForm<FrmContractList>();
+                if (contractList != null)
+                {
+                    contractList.ReloadData();
+                }
+
+                FrmHouseSearch houseSearch = FindChildForm<FrmHouseSearch>();
+                if (houseSearch != null)
+                {
+                    houseSearch.ReloadData();
+                }
+
+                FrmCustomerSearch customerSearch = FindChildForm<FrmCustomerSearch>();
+                if (customerSearch != null)
+                {
+                    customerSearch.ReloadData();
+                }
+
+                FrmContractSearch contractSearch = FindChildForm<FrmContractSearch>();
+                if (contractSearch != null)
+                {
+                    contractSearch.ReloadData();
+                }
             }
         }
 
@@ -227,6 +272,54 @@ namespace HouseAgentSystem
                 if (list != null)
                 {
                     list.ReloadData();
+                }
+
+                FrmHouseSearch houseSearch = FindChildForm<FrmHouseSearch>();
+                if (houseSearch != null)
+                {
+                    houseSearch.ReloadData();
+                }
+
+                FrmContractList contractList = FindChildForm<FrmContractList>();
+                if (contractList != null)
+                {
+                    contractList.ReloadData();
+                }
+
+                FrmContractSearch contractSearch = FindChildForm<FrmContractSearch>();
+                if (contractSearch != null)
+                {
+                    contractSearch.ReloadData();
+                }
+            }
+        }
+
+        private void ShowAddContract()
+        {
+            using (FrmContractAdd frm = new FrmContractAdd(_loginUser))
+            {
+                frm.ShowDialog(this);
+                if (!frm.HasSaved)
+                {
+                    return;
+                }
+
+                FrmContractList list = FindChildForm<FrmContractList>();
+                if (list != null)
+                {
+                    list.ReloadData();
+                }
+
+                FrmContractSearch contractSearch = FindChildForm<FrmContractSearch>();
+                if (contractSearch != null)
+                {
+                    contractSearch.ReloadData();
+                }
+
+                FrmCustomerSearch customerSearch = FindChildForm<FrmCustomerSearch>();
+                if (customerSearch != null)
+                {
+                    customerSearch.ReloadData();
                 }
             }
         }
@@ -354,7 +447,7 @@ namespace HouseAgentSystem
         {
             MessageBox.Show(
                 this,
-                string.Format("【{0}】功能界面尚未实现。\n\n当前已完成：登录、主界面、员工管理、客户管理（新增/列表）、房源管理（新增/管理）。", title),
+                string.Format("【{0}】功能界面尚未实现。\n\n当前已完成：登录、主界面、员工管理、客户管理（新增/列表）、房源管理（新增/管理）、合同管理、房源综合查询、客户综合查询、成交合同查询。", title),
                 "功能提示",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
@@ -369,8 +462,12 @@ namespace HouseAgentSystem
                 "3. 员工管理：添加员工信息、查看并维护所有员工信息。\n" +
                 "4. 客户管理：添加客户信息，按求租/出租/求售/出售查看、修改、删除客户。\n" +
                 "5. 房源管理：新增房源信息，按小区/房型/状态/租售类型查询并维护房源。\n" +
-                "6. 状态栏：显示当前登录用户、角色和系统时间。\n" +
-                "7. 退出：文件 → 退出系统。",
+                "6. 成交合同：新建成交合同；在合同信息管理中查询、修改、删除合同。\n" +
+                "7. 查询：房源综合查询，按编号、小区、房型、租售、状态、价格、房东客户筛选并查看详情；\n" +
+                "   客户综合查询，按编号、姓名、电话、类型、意向房型、预算上限、成交情况和需求说明筛选客户；\n" +
+                "   成交合同查询，按编号、房源、成交客户、业务员、合同类型、金额、签约日期和备注筛选合同。\n" +
+                "8. 状态栏：显示当前登录用户、角色和系统时间。\n" +
+                "9. 退出：文件 → 退出系统。",
                 "系统使用说明",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);

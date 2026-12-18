@@ -97,6 +97,36 @@
     <Compile Include="FrmHouseList.Designer.cs">
       <DependentUpon>FrmHouseList.cs</DependentUpon>
     </Compile>
+    <Compile Include="FrmContractAdd.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmContractAdd.Designer.cs">
+      <DependentUpon>FrmContractAdd.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FrmContractList.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmContractList.Designer.cs">
+      <DependentUpon>FrmContractList.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FrmHouseSearch.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmHouseSearch.Designer.cs">
+      <DependentUpon>FrmHouseSearch.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FrmCustomerSearch.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmCustomerSearch.Designer.cs">
+      <DependentUpon>FrmCustomerSearch.cs</DependentUpon>
+    </Compile>
+    <Compile Include="FrmContractSearch.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmContractSearch.Designer.cs">
+      <DependentUpon>FrmContractSearch.cs</DependentUpon>
+    </Compile>
     <Compile Include="UI\ImageStore.cs" />
     <Compile Include="UI\UiHelper.cs" />
     <Compile Include="UI\UiIcons.cs" />

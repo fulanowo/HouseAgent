@@ -50,14 +50,33 @@ namespace HouseAgentSystem.Methos
             return ExecuteTable(sql);
         }
 
+        /// <summary>
+        /// 查询合同及其显示所需的关联字段：房源小区/户型/租售类型/房东、成交客户、经办业务员。
+        /// 供合同信息管理界面直接绑定；ContractType 由 House.RentSell 派生，LandlordId 来自 House.CustId。
+        /// </summary>
+        public DataTable GetDetails()
+        {
+            const string sql = @"
+SELECT c.ContractId, c.HouseId, c.CustId, c.UserId, c.DealPrice, c.DealDate, c.Remark,
+       h.Community, h.HouseType, h.RentSell AS ContractType, h.CustId AS LandlordId,
+       buyer.CustName AS BuyerName, buyer.CustType AS BuyerType,
+       owner.CustName AS LandlordName,
+       u.RealName AS UserName, u.UserName AS LoginName
+FROM dbo.Contract AS c
+INNER JOIN dbo.House AS h ON h.HouseId = c.HouseId
+INNER JOIN dbo.Customer AS buyer ON buyer.CustId = c.CustId
+INNER JOIN dbo.Users AS u ON u.UserId = c.UserId
+LEFT JOIN dbo.Customer AS owner ON owner.CustId = h.CustId
+ORDER BY c.ContractId ASC;";
+            return ExecuteTable(sql);
+        }
+
         /// <summary>根据主键 ContractId 查询合同。</summary>
         public DataTable GetByContractId(int contractId)
         {
             string sql = "SELECT " + SelectColumns + " FROM dbo.Contract WHERE ContractId = @ContractId";
             return ExecuteTable(sql, DBHelper.CreateParameter("@ContractId", contractId));
         }
-
-        /// <summary>
         /// 根据任意一个字段查询（字段名限定为 ContractId、HouseId、CustId、UserId、DealPrice、DealDate、Remark）。
         /// 例如：GetByField("HouseId", 1);
         /// </summary>

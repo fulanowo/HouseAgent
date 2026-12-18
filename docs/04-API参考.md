@@ -223,6 +223,8 @@ public bool Update(int contractId, int houseId, int custId, int userId, decimal 
 
 校验：外键 > 0、成交价非负、备注 ≤200。数据库要求成交价 > 0。
 
+2026-12-16 新增只读联表方法 `DataTable GetDetails()`：连接 House / Customer（买家与房东）/ Users，返回 Contract 原字段以及 `Community、HouseType、ContractType（House.RentSell）、LandlordId（House.CustId）、BuyerName、BuyerType、LandlordName、UserName、LoginName`，供合同信息管理列表绑定，不改表结构。界面行为见 [10-合同与房源查询界面](10-合同与房源查询界面.md)。
+
 ### 4.6.5 Commission（佣金）
 
 实体 [Commission.cs](../HouseAgentSystem/Methos/Commission.cs)：空构造默认 `Status = "未收"`；`Create()`（[L47](../HouseAgentSystem/Methos/Commission.cs#L47)）等。

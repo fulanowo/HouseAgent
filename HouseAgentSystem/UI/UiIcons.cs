@@ -19,6 +19,7 @@ namespace HouseAgentSystem.UI
         private static Image _edit;
         private static Image _delete;
         private static Image _close;
+        private static Image _clear;
 
         /// <summary>房源（房子）图标。</summary>
         public static Image House
@@ -66,6 +67,12 @@ namespace HouseAgentSystem.UI
         public static Image Close
         {
             get { return _close ?? (_close = CreateCross(Color.FromArgb(110, 110, 110))); }
+        }
+
+        /// <summary>清空（橡皮擦）图标。</summary>
+        public static Image Clear
+        {
+            get { return _clear ?? (_clear = CreateClear()); }
         }
 
         private static Image CreateHouse()
@@ -262,6 +269,42 @@ namespace HouseAgentSystem.UI
                     pen.EndCap = LineCap.Round;
                     g.DrawLine(pen, 6, 6, 18, 18);
                     g.DrawLine(pen, 18, 6, 6, 18);
+                }
+            }
+            return bmp;
+        }
+
+        private static Image CreateClear()
+        {
+            Bitmap bmp = NewCanvas();
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+
+                Point[] body =
+                {
+                    new Point(4, 15), new Point(13, 4), new Point(21, 10),
+                    new Point(13, 21), new Point(7, 21)
+                };
+
+                using (SolidBrush fill = new SolidBrush(Color.FromArgb(255, 193, 7)))
+                using (Pen border = new Pen(Color.FromArgb(180, 130, 10), 1.2f))
+                {
+                    g.FillPolygon(fill, body);
+                    g.DrawPolygon(border, body);
+                }
+
+                using (SolidBrush tip = new SolidBrush(Color.FromArgb(76, 175, 80)))
+                {
+                    g.FillPolygon(tip, new Point[]
+                    {
+                        new Point(4, 15), new Point(13, 4), new Point(17, 7), new Point(8, 18)
+                    });
+                }
+
+                using (Pen line = new Pen(Color.FromArgb(180, 130, 10), 1.4f))
+                {
+                    g.DrawLine(line, 9, 21, 20, 21);
                 }
             }
             return bmp;

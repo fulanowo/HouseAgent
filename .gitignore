@@ -3,3 +3,5 @@
 *.zip
 *.rar
 *.7z
+*.vsidx
+*.cache
