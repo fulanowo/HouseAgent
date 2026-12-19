@@ -131,6 +131,19 @@ ORDER BY TotalDealPrice DESC, DealCount DESC, u.UserId ASC;";
             return ExecuteTable(sql, parameters.ToArray());
         }
 
+        /// <summary>按签约月份（yyyy-MM）汇总成交笔数与成交总额，按月份升序。</summary>
+        public DataTable GetMonthlyStats()
+        {
+            const string sql = @"
+SELECT CONVERT(char(7), DealDate, 120) AS Month,
+       COUNT(*) AS DealCount,
+       SUM(DealPrice) AS TotalDealPrice
+FROM dbo.Contract
+GROUP BY CONVERT(char(7), DealDate, 120)
+ORDER BY Month ASC;";
+            return ExecuteTable(sql);
+        }
+
         /// <summary>业绩统计与明细共用的日期过滤：from 含当日，to 含当日全天（小于次日 0 点）。</summary>
         private static void AddPerfDateFilter(List<SqlParameter> parameters, List<string> conditions,
             DateTime? from, DateTime? to, string dateColumn)
