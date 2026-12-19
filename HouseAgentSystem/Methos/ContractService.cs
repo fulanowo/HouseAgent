@@ -131,6 +131,36 @@ ORDER BY TotalDealPrice DESC, DealCount DESC, u.UserId ASC;";
             return ExecuteTable(sql, parameters.ToArray());
         }
 
+        /// <summary>
+        /// 合同明细：与 GetPerfStats 使用相同的业务员与日期过滤条件，
+        /// 返回合同编号、签约日期、房源、成交客户、业务员、成交价与备注。
+        /// </summary>
+        public DataTable GetPerfDetails(int? userId = null, DateTime? from = null, DateTime? to = null)
+        {
+            List<SqlParameter> parameters = new List<SqlParameter>();
+            List<string> conditions = new List<string>();
+            if (userId.HasValue && userId.Value > 0)
+            {
+                conditions.Add("c.UserId = @UserId");
+                parameters.Add(DBHelper.CreateParameter("@UserId", userId.Value));
+            }
+            AddPerfDateFilter(parameters, conditions, from, to, "c.DealDate");
+            string where = conditions.Count == 0
+                ? string.Empty
+                : "WHERE " + string.Join(" AND ", conditions.ToArray());
+
+            string sql = @"
+SELECT c.ContractId, c.DealDate, c.HouseId, h.Community, c.CustId, cust.CustName,
+       c.UserId, u.RealName, c.DealPrice, c.Remark
+FROM dbo.Contract AS c
+INNER JOIN dbo.House AS h ON h.HouseId = c.HouseId
+INNER JOIN dbo.Customer AS cust ON cust.CustId = c.CustId
+INNER JOIN dbo.Users AS u ON u.UserId = c.UserId
+" + where + @"
+ORDER BY c.DealDate DESC, c.ContractId DESC;";
+            return ExecuteTable(sql, parameters.ToArray());
+        }
+
         /// <summary>按签约月份（yyyy-MM）汇总成交笔数与成交总额，按月份升序。</summary>
         public DataTable GetMonthlyStats()
         {

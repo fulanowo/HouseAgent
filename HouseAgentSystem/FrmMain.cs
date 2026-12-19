@@ -190,6 +190,12 @@ namespace HouseAgentSystem
                 case "stat.month":
                     ShowChildForm(new FrmStatMonth());
                     break;
+                case "query.perf":
+                    ShowChildForm(new FrmPerfQuery());
+                    break;
+                case "cust.follow":
+                    ShowFollowDeferred();
+                    break;
                 case "cust.add":
                     ShowAddCustomer();
                     break;
@@ -354,6 +360,12 @@ namespace HouseAgentSystem
                 {
                     statMonth.ReloadData();
                 }
+
+                FrmPerfQuery perfQuery = FindChildForm<FrmPerfQuery>();
+                if (perfQuery != null)
+                {
+                    perfQuery.ReloadData();
+                }
             }
         }
 
@@ -427,6 +439,12 @@ namespace HouseAgentSystem
             if (statMonth != null)
             {
                 statMonth.ReloadData();
+            }
+
+            FrmPerfQuery perfQuery = form as FrmPerfQuery;
+            if (perfQuery != null)
+            {
+                perfQuery.ReloadData();
             }
         }
 
@@ -527,7 +545,21 @@ namespace HouseAgentSystem
         {
             MessageBox.Show(
                 this,
-                string.Format("【{0}】功能界面尚未实现。\n\n当前已完成：登录、主界面、员工管理、客户管理（新增/列表）、房源管理（新增/管理）、合同管理、房源综合查询、客户综合查询、成交合同查询。", title),
+                string.Format("【{0}】功能界面尚未实现。\n\n当前已完成：登录、主界面、员工管理、客户管理（新增/列表）、房源管理（新增/管理）、合同管理、看房记录（新增/列表）、房源综合查询、客户综合查询、成交合同查询、业务员业绩查询、房源状态统计、业务员业绩统计、月度成交统计。", title),
+                "功能提示",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+
+        /// <summary>客户跟进记录本轮暂缓，界面给出说明并指引到文档。</summary>
+        private void ShowFollowDeferred()
+        {
+            MessageBox.Show(
+                this,
+                "【客户跟进记录】功能界面暂缓实现。\n\n" +
+                "FollowRecord 表目前只有跟进时间与内容（FollowId、CustId、UserId、FollowTime、Content），" +
+                "缺少跟进方式、跟进结果、下次跟进时间等字段；为避免信息不完整时强行做界面，本轮暂缓。" +
+                "后续扩展需先改表结构再补界面，详见 docs/13-看房记录与统计业绩界面.md。",
                 "功能提示",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
@@ -542,12 +574,18 @@ namespace HouseAgentSystem
                 "3. 员工管理：添加员工信息、查看并维护所有员工信息。\n" +
                 "4. 客户管理：添加客户信息，按求租/出租/求售/出售查看、修改、删除客户。\n" +
                 "5. 房源管理：新增房源信息，按小区/房型/状态/租售类型查询并维护房源。\n" +
-                "6. 成交合同：新建成交合同；在合同信息管理中查询、修改、删除合同。\n" +
-                "7. 查询：房源综合查询，按编号、小区、房型、租售、状态、价格、房东客户筛选并查看详情；\n" +
+                "6. 成交合同：新建成交合同；在合同信息管理中查询、修改、删除合同；\n" +
+                "   保存、修改或删除合同会自动同步房源状态（有合同 → 已售/已租，无合同 → 待售/待租）。\n" +
+                "7. 看房记录：新增看房登记；所有看房记录可按房源、客户、业务员筛选并删除。\n" +
+                "8. 查询：房源综合查询，按编号、小区、房型、租售、状态、价格、房东客户筛选并查看详情；\n" +
                 "   客户综合查询，按编号、姓名、电话、类型、意向房型、预算上限、成交情况和需求说明筛选客户；\n" +
-                "   成交合同查询，按编号、房源、成交客户、业务员、合同类型、金额、签约日期和备注筛选合同。\n" +
-                "8. 状态栏：显示当前登录用户、角色和系统时间。\n" +
-                "9. 退出：文件 → 退出系统。",
+                "   成交合同查询，按编号、房源、成交客户、业务员、合同类型、金额、签约日期和备注筛选合同；\n" +
+                "   业务员业绩查询，按业务员和签约日期区间查看成交汇总与合同明细。\n" +
+                "9. 统计：房源状态统计、业务员业绩统计、月度成交统计；\n" +
+                "   佣金模块暂未接入，业绩相关界面的佣金列固定显示“暂未接入”。\n" +
+                "10. 状态栏：显示当前登录用户、角色和系统时间。\n" +
+                "11. 退出：文件 → 退出系统。\n" +
+                "12. 客户跟进记录本轮暂缓实现，详见 docs/13-看房记录与统计业绩界面.md。",
                 "系统使用说明",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
