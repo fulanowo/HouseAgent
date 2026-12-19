@@ -5,3 +5,5 @@
 *.7z
 *.vsidx
 *.cache
+.dsh-meow/
+tests/.build/

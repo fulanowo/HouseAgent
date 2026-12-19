@@ -343,6 +343,18 @@ namespace HouseAgentSystem
                     customerSearch.ReloadData();
                 }
 
+                FrmHouseList houseList = FindChildForm<FrmHouseList>();
+                if (houseList != null)
+                {
+                    houseList.ReloadData();
+                }
+
+                FrmHouseSearch houseSearch = FindChildForm<FrmHouseSearch>();
+                if (houseSearch != null)
+                {
+                    houseSearch.ReloadData();
+                }
+
                 FrmStatHouse statHouse = FindChildForm<FrmStatHouse>();
                 if (statHouse != null)
                 {
@@ -445,6 +457,18 @@ namespace HouseAgentSystem
             if (perfQuery != null)
             {
                 perfQuery.ReloadData();
+            }
+
+            FrmHouseList houseList = form as FrmHouseList;
+            if (houseList != null)
+            {
+                houseList.ReloadData();
+            }
+
+            FrmHouseSearch houseSearch = form as FrmHouseSearch;
+            if (houseSearch != null)
+            {
+                houseSearch.ReloadData();
             }
         }
 
