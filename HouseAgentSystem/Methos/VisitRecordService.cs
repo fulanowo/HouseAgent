@@ -79,6 +79,23 @@ namespace HouseAgentSystem.Methos
             return ExecuteTable(sql, DBHelper.CreateParameter("@Value", value));
         }
 
+        /// <summary>
+        /// 查询带看记录及显示所需的房源小区、客户姓名、业务员姓名，
+        /// 按看房时间倒序（同一时间按 VisitId 倒序）。供所有看房记录页使用。
+        /// </summary>
+        public DataTable GetDetails()
+        {
+            const string sql = @"
+SELECT v.VisitId, v.HouseId, h.Community, v.CustId, c.CustName,
+       v.UserId, u.RealName, v.VisitTime, v.Remark
+FROM dbo.VisitRecord AS v
+INNER JOIN dbo.House AS h ON h.HouseId = v.HouseId
+INNER JOIN dbo.Customer AS c ON c.CustId = v.CustId
+INNER JOIN dbo.Users AS u ON u.UserId = v.UserId
+ORDER BY v.VisitTime DESC, v.VisitId DESC;";
+            return ExecuteTable(sql);
+        }
+
         #endregion
 
         #region 新增 / 修改 / 删除

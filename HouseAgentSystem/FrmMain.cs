@@ -169,6 +169,9 @@ namespace HouseAgentSystem
                 case "visit.add":
                     ShowAddVisit();
                     break;
+                case "visit.list":
+                    ShowChildForm(new FrmVisitList());
+                    break;
                 case "query.house":
                     ShowChildForm(new FrmHouseSearch());
                     break;
@@ -337,6 +340,12 @@ namespace HouseAgentSystem
                     return;
                 }
             }
+
+            FrmVisitList visitList = FindChildForm<FrmVisitList>();
+            if (visitList != null)
+            {
+                visitList.ReloadData();
+            }
         }
 
         /// <summary>
@@ -351,6 +360,7 @@ namespace HouseAgentSystem
                 if (open != null && !open.IsDisposed && open.GetType() == child.GetType())
                 {
                     child.Dispose();
+                    ReloadChildForm(open);
                     ShowChildPage(open);
                     return;
                 }
@@ -363,6 +373,16 @@ namespace HouseAgentSystem
 
             panelMain.Controls.Add(child);
             ShowChildPage(child);
+        }
+
+        /// <summary>重新激活已打开的页面时刷新数据，避免合同/看房记录变化后页面过期。</summary>
+        private static void ReloadChildForm(Form form)
+        {
+            FrmVisitList visitList = form as FrmVisitList;
+            if (visitList != null)
+            {
+                visitList.ReloadData();
+            }
         }
 
         /// <summary>显示指定页面并置于最前，同时隐藏其他已打开的功能页面。</summary>
