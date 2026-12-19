@@ -127,6 +127,12 @@
     <Compile Include="FrmContractSearch.Designer.cs">
       <DependentUpon>FrmContractSearch.cs</DependentUpon>
     </Compile>
+    <Compile Include="FrmVisitAdd.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmVisitAdd.Designer.cs">
+      <DependentUpon>FrmVisitAdd.cs</DependentUpon>
+    </Compile>
     <Compile Include="UI\ImageStore.cs" />
     <Compile Include="UI\UiHelper.cs" />
     <Compile Include="UI\UiIcons.cs" />

@@ -166,6 +166,9 @@ namespace HouseAgentSystem
                 case "contract.list":
                     ShowChildForm(new FrmContractList());
                     break;
+                case "visit.add":
+                    ShowAddVisit();
+                    break;
                 case "query.house":
                     ShowChildForm(new FrmHouseSearch());
                     break;
@@ -320,6 +323,18 @@ namespace HouseAgentSystem
                 if (customerSearch != null)
                 {
                     customerSearch.ReloadData();
+                }
+            }
+        }
+
+        private void ShowAddVisit()
+        {
+            using (FrmVisitAdd frm = new FrmVisitAdd(_loginUser))
+            {
+                frm.ShowDialog(this);
+                if (!frm.HasSaved)
+                {
+                    return;
                 }
             }
         }
