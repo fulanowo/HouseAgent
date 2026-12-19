@@ -184,6 +184,9 @@ namespace HouseAgentSystem
                 case "stat.house":
                     ShowChildForm(new FrmStatHouse());
                     break;
+                case "stat.perf":
+                    ShowChildForm(new FrmStatPerf());
+                    break;
                 case "cust.add":
                     ShowAddCustomer();
                     break;
@@ -336,6 +339,12 @@ namespace HouseAgentSystem
                 {
                     statHouse.ReloadData();
                 }
+
+                FrmStatPerf statPerf = FindChildForm<FrmStatPerf>();
+                if (statPerf != null)
+                {
+                    statPerf.ReloadData();
+                }
             }
         }
 
@@ -397,6 +406,12 @@ namespace HouseAgentSystem
             if (statHouse != null)
             {
                 statHouse.ReloadData();
+            }
+
+            FrmStatPerf statPerf = form as FrmStatPerf;
+            if (statPerf != null)
+            {
+                statPerf.ReloadData();
             }
         }
 

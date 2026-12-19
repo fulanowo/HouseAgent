@@ -99,11 +99,76 @@ ORDER BY c.ContractId ASC;";
             return ExecuteTable(sql, DBHelper.CreateParameter("@Value", value));
         }
 
+        /// <summary>
+        /// 按业务员汇总业绩：成交笔数、成交总额（Contract.DealPrice 求和，时间按 DealDate）。
+        /// 对象为 Role='业务员' 的用户，加上任何有成交合同的用户；无成交也返回 0 笔 / 0 元。
+        /// </summary>
+        public DataTable GetPerfStats(int? userId = null, DateTime? from = null, DateTime? to = null)
+        {
+            List<SqlParameter> parameters = new List<SqlParameter>();
+            List<string> dateConditions = new List<string>();
+            AddPerfDateFilter(parameters, dateConditions, from, to, "c.DealDate");
+            string joinFilter = dateConditions.Count == 0
+                ? string.Empty
+                : " AND " + string.Join(" AND ", dateConditions.ToArray());
+
+            string userFilter = string.Empty;
+            if (userId.HasValue && userId.Value > 0)
+            {
+                userFilter = " AND u.UserId = @UserId";
+                parameters.Add(DBHelper.CreateParameter("@UserId", userId.Value));
+            }
+
+            string sql = @"
+SELECT u.UserId, u.RealName,
+       COUNT(c.ContractId) AS DealCount,
+       ISNULL(SUM(c.DealPrice), 0) AS TotalDealPrice
+FROM dbo.Users AS u
+LEFT JOIN dbo.Contract AS c ON c.UserId = u.UserId" + joinFilter + @"
+WHERE (u.Role = N'业务员' OR EXISTS (SELECT 1 FROM dbo.Contract AS x WHERE x.UserId = u.UserId))" + userFilter + @"
+GROUP BY u.UserId, u.RealName
+ORDER BY TotalDealPrice DESC, DealCount DESC, u.UserId ASC;";
+            return ExecuteTable(sql, parameters.ToArray());
+        }
+
+        /// <summary>业绩统计与明细共用的日期过滤：from 含当日，to 含当日全天（小于次日 0 点）。</summary>
+        private static void AddPerfDateFilter(List<SqlParameter> parameters, List<string> conditions,
+            DateTime? from, DateTime? to, string dateColumn)
+        {
+            if (from.HasValue)
+            {
+                conditions.Add(dateColumn + " >= @FromDate");
+                parameters.Add(DBHelper.CreateParameter("@FromDate", from.Value.Date));
+            }
+            if (to.HasValue)
+            {
+                conditions.Add(dateColumn + " < @ToDate");
+                parameters.Add(DBHelper.CreateParameter("@ToDate", to.Value.Date.AddDays(1)));
+            }
+        }
+
         #endregion
 
         #region 新增 / 修改 / 删除
 
-        /// <summary>新增合同，返回新生成的 ContractId；插入失败返回 0。</summary>
+        /// <summary>
+        /// 按房源是否有合同同步 HouseStatus：有合同 → 已租/已售；无合同 → 待租/待售。
+        /// 在调用方的事务内执行，与合同增删改保持原子性。
+        /// </summary>
+        private static void SyncHouseStatus(DBHelper db, int houseId)
+        {
+            const string sql = @"
+UPDATE dbo.House
+   SET HouseStatus = CASE WHEN EXISTS (SELECT 1 FROM dbo.Contract WHERE HouseId = @HouseId)
+                         THEN CASE RentSell WHEN N'出租' THEN N'已租' ELSE N'已售' END
+                         ELSE CASE RentSell WHEN N'出租' THEN N'待租' ELSE N'待售' END
+                    END
+ WHERE HouseId = @HouseId";
+
+            db.ExecuteNonQuery(sql, DBHelper.CreateParameter("@HouseId", houseId));
+        }
+
+        /// <summary>新增合同，返回新生成的 ContractId；插入失败返回 0。保存合同后在同一事务内同步房源状态。</summary>
         public int Add(int houseId, int custId, int userId, decimal dealPrice, DateTime dealDate, string remark = null)
         {
             const string sql = @"

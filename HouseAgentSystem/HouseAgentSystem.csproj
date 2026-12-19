@@ -145,6 +145,12 @@
     <Compile Include="FrmStatHouse.Designer.cs">
       <DependentUpon>FrmStatHouse.cs</DependentUpon>
     </Compile>
+    <Compile Include="FrmStatPerf.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="FrmStatPerf.Designer.cs">
+      <DependentUpon>FrmStatPerf.cs</DependentUpon>
+    </Compile>
     <Compile Include="UI\ImageStore.cs" />
     <Compile Include="UI\UiHelper.cs" />
     <Compile Include="UI\UiIcons.cs" />
