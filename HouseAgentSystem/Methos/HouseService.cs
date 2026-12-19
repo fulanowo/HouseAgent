@@ -85,6 +85,26 @@ namespace HouseAgentSystem.Methos
             return ExecuteTable(sql, DBHelper.CreateParameter("@Value", value));
         }
 
+        /// <summary>
+        /// 按状态统计房源套数：待售、待租、已售、已租 四行固定出现，无数据时为 0。
+        /// 供房源状态统计页使用。
+        /// </summary>
+        public DataTable GetStatusStats()
+        {
+            const string sql = @"
+SELECT s.HouseStatus, COUNT(h.HouseId) AS HouseCount
+FROM (VALUES (N'待售'), (N'待租'), (N'已售'), (N'已租')) AS s(HouseStatus)
+LEFT JOIN dbo.House AS h ON h.HouseStatus = s.HouseStatus
+GROUP BY s.HouseStatus
+ORDER BY CASE s.HouseStatus
+             WHEN N'待售' THEN 1
+             WHEN N'待租' THEN 2
+             WHEN N'已售' THEN 3
+             ELSE 4
+         END;";
+            return ExecuteTable(sql);
+        }
+
         #endregion
 
         #region 新增 / 修改 / 删除

@@ -181,6 +181,9 @@ namespace HouseAgentSystem
                 case "query.contract":
                     ShowChildForm(new FrmContractSearch());
                     break;
+                case "stat.house":
+                    ShowChildForm(new FrmStatHouse());
+                    break;
                 case "cust.add":
                     ShowAddCustomer();
                     break;
@@ -327,6 +330,12 @@ namespace HouseAgentSystem
                 {
                     customerSearch.ReloadData();
                 }
+
+                FrmStatHouse statHouse = FindChildForm<FrmStatHouse>();
+                if (statHouse != null)
+                {
+                    statHouse.ReloadData();
+                }
             }
         }
 
@@ -382,6 +391,12 @@ namespace HouseAgentSystem
             if (visitList != null)
             {
                 visitList.ReloadData();
+            }
+
+            FrmStatHouse statHouse = form as FrmStatHouse;
+            if (statHouse != null)
+            {
+                statHouse.ReloadData();
             }
         }
 
