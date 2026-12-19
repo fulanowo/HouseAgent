@@ -16,3 +16,6 @@ D:\房屋中介\HouseAgentSystem\obj\Debug\HouseAgentSystem.csproj.GenerateResou
 D:\房屋中介\HouseAgentSystem\obj\Debug\HouseAgentSystem.csproj.CoreCompileInputs.cache
 D:\房屋中介\HouseAgentSystem\obj\Debug\HouseAgentSystem.exe
 D:\房屋中介\HouseAgentSystem\obj\Debug\HouseAgentSystem.pdb
+F:\房屋中介\HouseAgentSystem\obj\Debug\HouseAgentSystem.csprojResolveAssemblyReference.cache
+F:\房屋中介\HouseAgentSystem\obj\Debug\HouseAgentSystem.exe
+F:\房屋中介\HouseAgentSystem\obj\Debug\HouseAgentSystem.pdb

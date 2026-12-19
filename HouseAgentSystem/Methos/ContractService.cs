@@ -225,7 +225,7 @@ SELECT CAST(SCOPE_IDENTITY() AS INT);";
                 DBHelper.CreateParameter("@HouseId", validHouseId),
                 DBHelper.CreateParameter("@CustId", FieldCheck.Positive(custId, "客户编号")),
                 DBHelper.CreateParameter("@UserId", FieldCheck.Positive(userId, "业务员编号")),
-                DBHelper.CreateParameter("@DealPrice", FieldCheck.NonNegative(dealPrice, "成交价")),
+                DBHelper.CreateParameter("@DealPrice", FieldCheck.Positive(dealPrice, "成交价")),
                 DBHelper.CreateParameter("@DealDate", dealDate),
                 DBHelper.CreateParameter("@Remark", FieldCheck.Optional(remark, "备注", 200))
             };
@@ -278,7 +278,7 @@ UPDATE dbo.Contract
                 DBHelper.CreateParameter("@HouseId", validHouseId),
                 DBHelper.CreateParameter("@CustId", FieldCheck.Positive(custId, "客户编号")),
                 DBHelper.CreateParameter("@UserId", FieldCheck.Positive(userId, "业务员编号")),
-                DBHelper.CreateParameter("@DealPrice", FieldCheck.NonNegative(dealPrice, "成交价")),
+                DBHelper.CreateParameter("@DealPrice", FieldCheck.Positive(dealPrice, "成交价")),
                 DBHelper.CreateParameter("@DealDate", dealDate),
                 DBHelper.CreateParameter("@Remark", FieldCheck.Optional(remark, "备注", 200)),
                 DBHelper.CreateParameter("@ContractId", validContractId)

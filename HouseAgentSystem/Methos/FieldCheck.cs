@@ -56,6 +56,27 @@ namespace HouseAgentSystem.Methos
             return value;
         }
 
+        /// <summary>面积、房价、成交价等必须大于零的数值。</summary>
+        public static decimal Positive(decimal value, string fieldName)
+        {
+            if (value <= 0)
+            {
+                throw new ArgumentException(fieldName + "必须大于 0。");
+            }
+            return value;
+        }
+
+        /// <summary>必填且长度固定的字符串，返回去掉首尾空格后的值。</summary>
+        public static string FixedLength(string value, string fieldName, int length)
+        {
+            string trimmed = Required(value, fieldName, length);
+            if (trimmed.Length != length)
+            {
+                throw new ArgumentException(string.Format("{0}长度必须为 {1} 位。", fieldName, length));
+            }
+            return trimmed;
+        }
+
         /// <summary>可空数值：null 原样返回，非 null 时不能为负。</summary>
         public static decimal? NonNegative(decimal? value, string fieldName)
         {

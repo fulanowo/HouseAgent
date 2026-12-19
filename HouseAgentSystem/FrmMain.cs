@@ -470,6 +470,36 @@ namespace HouseAgentSystem
             {
                 houseSearch.ReloadData();
             }
+
+            FrmCustomerSearch customerSearch = form as FrmCustomerSearch;
+            if (customerSearch != null)
+            {
+                customerSearch.ReloadData();
+            }
+
+            FrmContractSearch contractSearch = form as FrmContractSearch;
+            if (contractSearch != null)
+            {
+                contractSearch.ReloadData();
+            }
+
+            FrmCustList custList = form as FrmCustList;
+            if (custList != null)
+            {
+                custList.ReloadData();
+            }
+
+            FrmContractList contractList = form as FrmContractList;
+            if (contractList != null)
+            {
+                contractList.ReloadData();
+            }
+
+            FrmEmpList empList = form as FrmEmpList;
+            if (empList != null)
+            {
+                empList.ReloadData();
+            }
         }
 
         /// <summary>显示指定页面并置于最前，同时隐藏其他已打开的功能页面。</summary>
@@ -537,6 +567,7 @@ namespace HouseAgentSystem
                 return;
             }
 
+            ReloadChildForm(_pageHistory[0]);
             ShowChildPage(_pageHistory[0]);
         }
 

@@ -95,7 +95,7 @@ SELECT CAST(SCOPE_IDENTITY() AS INT);";
             object result = ExecuteScalar(
                 sql,
                 DBHelper.CreateParameter("@CustName", FieldCheck.Required(custName, "客户姓名", 20)),
-                DBHelper.CreateParameter("@Phone", FieldCheck.Required(phone, "联系电话", 11)),
+                DBHelper.CreateParameter("@Phone", FieldCheck.FixedLength(phone, "联系电话", 11)),
                 DBHelper.CreateParameter("@WantType", FieldCheck.Optional(wantType, "意向户型", 20)),
                 DBHelper.CreateParameter("@CustType", FieldCheck.Optional(custType, "客户类型", 20)),
                 DBHelper.CreateParameter("@Budget", FieldCheck.NonNegative(budget, "意向预算")),
@@ -120,7 +120,7 @@ UPDATE dbo.Customer
             int rows = ExecuteNonQuery(
                 sql,
                 DBHelper.CreateParameter("@CustName", FieldCheck.Required(custName, "客户姓名", 20)),
-                DBHelper.CreateParameter("@Phone", FieldCheck.Required(phone, "联系电话", 11)),
+                DBHelper.CreateParameter("@Phone", FieldCheck.FixedLength(phone, "联系电话", 11)),
                 DBHelper.CreateParameter("@WantType", FieldCheck.Optional(wantType, "意向户型", 20)),
                 DBHelper.CreateParameter("@CustType", FieldCheck.Optional(custType, "客户类型", 20)),
                 DBHelper.CreateParameter("@Budget", FieldCheck.NonNegative(budget, "意向预算")),
