@@ -111,19 +111,46 @@ INSERT INTO dbo.Contract (HouseId, CustId, UserId, DealPrice, DealDate, Remark)
 VALUES (@HouseId, @CustId, @UserId, @DealPrice, @DealDate, @Remark);
 SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
-            object result = ExecuteScalar(
-                sql,
-                DBHelper.CreateParameter("@HouseId", FieldCheck.Positive(houseId, "房源编号")),
+            int validHouseId = FieldCheck.Positive(houseId, "房源编号");
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                DBHelper.CreateParameter("@HouseId", validHouseId),
                 DBHelper.CreateParameter("@CustId", FieldCheck.Positive(custId, "客户编号")),
                 DBHelper.CreateParameter("@UserId", FieldCheck.Positive(userId, "业务员编号")),
                 DBHelper.CreateParameter("@DealPrice", FieldCheck.NonNegative(dealPrice, "成交价")),
                 DBHelper.CreateParameter("@DealDate", dealDate),
-                DBHelper.CreateParameter("@Remark", FieldCheck.Optional(remark, "备注", 200)));
+                DBHelper.CreateParameter("@Remark", FieldCheck.Optional(remark, "备注", 200))
+            };
 
-            return result != null && result != DBNull.Value ? Convert.ToInt32(result) : 0;
+            using (DBHelper db = CreateHelper())
+            {
+                try
+                {
+                    db.BeginTransaction();
+                    object result = db.ExecuteScalar(sql, parameters);
+                    int newContractId = result != null && result != DBNull.Value ? Convert.ToInt32(result) : 0;
+                    if (newContractId <= 0)
+                    {
+                        db.Rollback();
+                        return 0;
+                    }
+
+                    SyncHouseStatus(db, validHouseId);
+                    db.Commit();
+                    return newContractId;
+                }
+                catch
+                {
+                    if (db.Transaction != null)
+                    {
+                        db.Rollback();
+                    }
+                    throw;
+                }
+            }
         }
 
-        /// <summary>按主键更新合同全部字段。</summary>
+        /// <summary>按主键更新合同全部字段；在同一事务内同步旧房源与新房源的状态。</summary>
         public bool Update(int contractId, int houseId, int custId, int userId, decimal dealPrice, DateTime dealDate, string remark = null)
         {
             const string sql = @"
@@ -136,25 +163,101 @@ UPDATE dbo.Contract
        Remark = @Remark
  WHERE ContractId = @ContractId";
 
-            int rows = ExecuteNonQuery(
-                sql,
-                DBHelper.CreateParameter("@HouseId", FieldCheck.Positive(houseId, "房源编号")),
+            int validContractId = FieldCheck.Positive(contractId, "合同编号");
+            int validHouseId = FieldCheck.Positive(houseId, "房源编号");
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                DBHelper.CreateParameter("@HouseId", validHouseId),
                 DBHelper.CreateParameter("@CustId", FieldCheck.Positive(custId, "客户编号")),
                 DBHelper.CreateParameter("@UserId", FieldCheck.Positive(userId, "业务员编号")),
                 DBHelper.CreateParameter("@DealPrice", FieldCheck.NonNegative(dealPrice, "成交价")),
                 DBHelper.CreateParameter("@DealDate", dealDate),
                 DBHelper.CreateParameter("@Remark", FieldCheck.Optional(remark, "备注", 200)),
-                DBHelper.CreateParameter("@ContractId", FieldCheck.Positive(contractId, "合同编号")));
+                DBHelper.CreateParameter("@ContractId", validContractId)
+            };
 
-            return rows > 0;
+            using (DBHelper db = CreateHelper())
+            {
+                try
+                {
+                    db.BeginTransaction();
+                    object oldHouse = db.ExecuteScalar(
+                        "SELECT HouseId FROM dbo.Contract WHERE ContractId = @ContractId",
+                        DBHelper.CreateParameter("@ContractId", validContractId));
+                    if (oldHouse == null || oldHouse == DBNull.Value)
+                    {
+                        db.Rollback();
+                        return false;
+                    }
+
+                    int oldHouseId = Convert.ToInt32(oldHouse);
+                    int rows = db.ExecuteNonQuery(sql, parameters);
+                    if (rows <= 0)
+                    {
+                        db.Rollback();
+                        return false;
+                    }
+
+                    if (oldHouseId != validHouseId)
+                    {
+                        SyncHouseStatus(db, oldHouseId);
+                    }
+                    SyncHouseStatus(db, validHouseId);
+                    db.Commit();
+                    return true;
+                }
+                catch
+                {
+                    if (db.Transaction != null)
+                    {
+                        db.Rollback();
+                    }
+                    throw;
+                }
+            }
         }
 
-        /// <summary>按主键删除合同。</summary>
+        /// <summary>按主键删除合同；在同一事务内同步房源状态，被佣金外键阻止时整体回滚。</summary>
         public bool Delete(int contractId)
         {
             const string sql = "DELETE FROM dbo.Contract WHERE ContractId = @ContractId";
-            int rows = ExecuteNonQuery(sql, DBHelper.CreateParameter("@ContractId", FieldCheck.Positive(contractId, "合同编号")));
-            return rows > 0;
+            int validContractId = FieldCheck.Positive(contractId, "合同编号");
+
+            using (DBHelper db = CreateHelper())
+            {
+                try
+                {
+                    db.BeginTransaction();
+                    object oldHouse = db.ExecuteScalar(
+                        "SELECT HouseId FROM dbo.Contract WHERE ContractId = @ContractId",
+                        DBHelper.CreateParameter("@ContractId", validContractId));
+                    if (oldHouse == null || oldHouse == DBNull.Value)
+                    {
+                        db.Rollback();
+                        return false;
+                    }
+
+                    int oldHouseId = Convert.ToInt32(oldHouse);
+                    int rows = db.ExecuteNonQuery(sql, DBHelper.CreateParameter("@ContractId", validContractId));
+                    if (rows <= 0)
+                    {
+                        db.Rollback();
+                        return false;
+                    }
+
+                    SyncHouseStatus(db, oldHouseId);
+                    db.Commit();
+                    return true;
+                }
+                catch
+                {
+                    if (db.Transaction != null)
+                    {
+                        db.Rollback();
+                    }
+                    throw;
+                }
+            }
         }
 
         #endregion
