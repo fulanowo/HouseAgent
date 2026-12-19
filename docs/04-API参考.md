@@ -184,6 +184,14 @@ public bool Update(int houseId, string community, string houseType, decimal area
 
 校验：小区 ≤50、户型 ≤20、租售类型 ≤4、状态 ≤6；面积/价格非负；楼层 ≤20、朝向 ≤10、图片路径 ≤300、备注 ≤200；`custId` 可空，非空时必须 > 0，且必须指向已存在的 `Customer.CustId`（否则数据库抛 FK 异常）。
 
+2026-12-19 新增只读统计方法：
+
+```csharp
+public DataTable GetStatusStats()
+```
+
+返回 `HouseStatus`、`HouseCount` 两列，待售 / 待租 / 已售 / 已租 四行固定出现（无数据为 0），顺序固定为 待售、待租、已售、已租；供房源状态统计页使用。
+
 ### 4.6.2 Customer（客户）
 
 实体 [Customer.cs](../HouseAgentSystem/Methos/Customer.cs)：7 个属性；空构造无默认值；`Create()`（[L48](../HouseAgentSystem/Methos/Customer.cs#L48)）、`Create(CustomerService)`（[L54](../HouseAgentSystem/Methos/Customer.cs#L54)）、静态 `Create(...)`（[L75](../HouseAgentSystem/Methos/Customer.cs#L75)）。新增属性 `string CustType`（客户类型，可空），界面约定取值为 **求租 / 出租 / 求售 / 出售**。
@@ -211,6 +219,14 @@ public bool Update(int visitId, int houseId, int custId, int userId, DateTime vi
 
 校验：三个外键编号 > 0，备注 ≤200。外键必须指向已存在的房源/客户/用户。
 
+2026-12-19 新增只读明细方法：
+
+```csharp
+public DataTable GetDetails()
+```
+
+返回 `VisitId、HouseId、Community、CustId、CustName、UserId、RealName、VisitTime、Remark`；INNER JOIN House / Customer / Users，按 `VisitTime DESC, VisitId DESC` 排序；供所有看房记录页使用。
+
 ### 4.6.4 Contract（成交合同）
 
 实体 [Contract.cs](../HouseAgentSystem/Methos/Contract.cs)：空构造默认 `DealDate = DateTime.Now`；`Create()`（[L52](../HouseAgentSystem/Methos/Contract.cs#L52)）等。
@@ -223,7 +239,31 @@ public bool Update(int contractId, int houseId, int custId, int userId, decimal 
 
 校验：外键 > 0、成交价非负、备注 ≤200。数据库要求成交价 > 0。
 
+2026-12-19 起事务语义：`Add / Update / Delete` 均在 `DBHelper` 事务内执行，并在同一事务内调用私有 `SyncHouseStatus(db, houseId)` 同步 `House.HouseStatus`：
+
+- 有合同（任意一份）→ `RentSell=出租` 则 `已租`，否则 `已售`；
+- 无合同 → `出租` 则 `待租`，否则 `待售`；
+- `Update` 改挂房源时先同步旧房源、再同步新房源；只改金额 / 客户 / 业务员 / 日期时状态按 EXISTS 重算（结果不变）；
+- `Delete` 被 `Commission` 外键阻止时整个事务回滚，房源状态不变；
+- 同一房源允许存在多份合同，EXISTS 口径保证幂等；不新增唯一约束。
+
 2026-12-16 新增只读联表方法 `DataTable GetDetails()`：连接 House / Customer（买家与房东）/ Users，返回 Contract 原字段以及 `Community、HouseType、ContractType（House.RentSell）、LandlordId（House.CustId）、BuyerName、BuyerType、LandlordName、UserName、LoginName`，供合同信息管理列表绑定，不改表结构。界面行为见 [10-合同与房源查询界面](10-合同与房源查询界面.md)。
+
+2026-12-19 新增业绩 / 月度聚合方法（只读，不改表）：
+
+```csharp
+public DataTable GetPerfStats(int? userId = null, DateTime? from = null, DateTime? to = null)
+public DataTable GetPerfDetails(int? userId = null, DateTime? from = null, DateTime? to = null)
+public DataTable GetMonthlyStats()
+```
+
+| 方法 | 返回列 | 口径 |
+|---|---|---|
+| `GetPerfStats` | `UserId、RealName、DealCount、TotalDealPrice` | 成交金额口径：`COUNT(ContractId)`、`SUM(DealPrice)`；对象 = `Role='业务员'` 的用户 ∪ 有任何成交合同的用户；无成交也返回 0 笔 / 0 元；`ORDER BY TotalDealPrice DESC, DealCount DESC, UserId ASC` |
+| `GetPerfDetails` | `ContractId、DealDate、HouseId、Community、CustId、CustName、UserId、RealName、DealPrice、Remark` | 与 `GetPerfStats` 相同的业务员与日期过滤；INNER JOIN House / Customer / Users；`ORDER BY DealDate DESC, ContractId DESC` |
+| `GetMonthlyStats` | `Month、DealCount、TotalDealPrice` | `Month = CONVERT(char(7), DealDate, 120)`（yyyy-MM）；按月份升序；无日期过滤 |
+
+三个参数均为可选：`userId` 为空 / ≤0 表示全部；`from` 含当日 00:00，`to` 含当日全天（条件为 `DealDate < to.AddDays(1)`）；日期按 `Contract.DealDate`。佣金列不查询 `Commission` 表，业绩页固定显示“暂未接入”。
 
 ### 4.6.5 Commission（佣金）
 
@@ -239,6 +279,8 @@ public bool Update(int commId, int contractId, decimal commMoney, string status 
 
 校验：合同编号 > 0、金额非负、状态 ≤6、备注 ≤200。状态只允许 `未收` / `已收`（数据库 CHECK）。
 
+> 佣金模块本轮（2026-12-19）暂未接入：不新增佣金界面，业绩相关页面的佣金列固定显示“暂未接入”；`Commission` 仍受 `FK_Commission_Contract` 保护，有佣金引用时不能删除合同。
+
 ### 4.6.6 FollowRecord（跟进记录）
 
 实体 [FollowRecord.cs](../HouseAgentSystem/Methos/FollowRecord.cs)：空构造默认 `FollowTime = DateTime.Now`；`Create()`（[L44](../HouseAgentSystem/Methos/FollowRecord.cs#L44)）等。
@@ -250,6 +292,8 @@ public bool Update(int followId, int custId, int userId, DateTime followTime, st
 ```
 
 校验：客户/用户编号 > 0，内容 ≤500。
+
+> 客户跟进记录本轮（2026-12-19）暂缓：`FollowRecordService` 的 CRUD 已存在，但 `FollowRecord` 只有 `Content` 一个自由文本字段，缺跟进方式、跟进结果、下次跟进时间等；本轮不做界面，详见 [13-看房记录与统计业绩界面](13-看房记录与统计业绩界面.md)。
 
 ### 4.6.7 SysLog（系统日志）
 
